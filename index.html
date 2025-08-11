@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สรุปข้อมูลการอบรม เจ้าหน้าที่บริการจัดส่ง</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* กำหนด font สำหรับภาษาไทย */
+        body {
+            font-family: 'Anuphan', 'Sarabun', sans-serif;
+        }
+
+        /* สำหรับหัวตารางที่ต้องเลื่อนตาม */
+        th {
+            position: sticky;
+            top: 0;
+            background-color: #4b5563; /* bg-gray-600 */
+            color: white;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-lg p-6 sm:p-10">
+
+        <!-- หัวข้อหลัก -->
+        <h1 class="text-3xl sm:text-4xl font-bold text-center mb-6 text-gray-800">สรุปข้อมูลการอบรม เจ้าหน้าที่บริการจัดส่ง</h1>
+        
+        <!-- ตัวกรองข้อมูล -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-8 justify-center items-end">
+            <div class="flex-1">
+                <label for="yearFilter" class="block text-gray-700 font-semibold mb-2">เลือกปี:</label>
+                <select id="yearFilter" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition duration-300">
+                    <option value="all">ทั้งหมด</option>
+                </select>
+            </div>
+            <div class="flex-1">
+                <label for="contractorFilter" class="block text-gray-700 font-semibold mb-2">เลือกผู้รับเหมา:</label>
+                <select id="contractorFilter" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition duration-300">
+                    <option value="all">ทั้งหมด</option>
+                </select>
+            </div>
+            <!-- เพิ่มตัวกรองสำหรับผลการฝึกอบรม -->
+            <div class="flex-1">
+                <label for="trainingResultFilter" class="block text-gray-700 font-semibold mb-2">ผลการฝึกอบรม:</label>
+                <select id="trainingResultFilter" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition duration-300">
+                    <option value="all">ทั้งหมด</option>
+                </select>
+            </div>
+            <!-- ปุ่มค้นหา -->
+            <button id="searchButton" class="w-full sm:w-auto mt-4 sm:mt-0 px-8 py-3 bg-indigo-600 text-white font-bold rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition duration-300">
+                ค้นหา
+            </button>
+        </div>
+
+        <!-- กล่องข้อความแสดงสถานะ -->
+        <div id="messageBox" class="hidden p-4 rounded-lg bg-red-100 text-red-700 mb-6 font-medium text-center"></div>
+
+        <!-- ตารางแสดงข้อมูล -->
+        <div class="overflow-x-auto rounded-lg shadow-md border border-gray-200">
+            <table class="min-w-full divide-y divide-gray-200">
+                <!-- ส่วนหัวตาราง (Fixed) -->
+                <thead class="bg-gray-600 text-white">
+                    <tr>
+                        <!-- ปรับ colspan เป็น 7 -->
+                        <th colspan="7" class="py-3 px-4 text-center font-bold text-lg">ข้อมูลพื้นฐาน: ผู้รับเหมา</th>
+                    </tr>
+                    <tr>
+                        <!-- เพิ่มคอลัมน์ผู้รับเหมาก่อนรหัส จบส. -->
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">ผู้รับเหมา</th>
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">รหัส จบส.</th>
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">ชื่อ</th>
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">นามสกุล</th>
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">โรงงาน</th>
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">ผลการฝึกอบรม</th>
+                        <th class="py-3 px-4 text-left text-sm font-medium tracking-wider">วัน/เดือน/ปี</th>
+                    </tr>
+                </thead>
+                <!-- ส่วนเนื้อหาตาราง (Dynamic) -->
+                <tbody id="dataTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- ข้อมูลจะถูกแสดงที่นี่โดย JavaScript -->
+                    <tr>
+                        <td colspan="7" class="py-4 px-6 text-center text-gray-500 font-medium">กรุณากดปุ่ม 'ค้นหา' เพื่อแสดงข้อมูล</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // URL ของ Google Sheet ที่เผยแพร่เป็น CSV/TSV
+        // **สำคัญ:** โปรดนำ URL ที่ได้จากการเผยแพร่ Google Sheet ของคุณมาวางแทนที่บรรทัดด้านล่าง
+        // วิธีการ: ไปที่ Google Sheet ของคุณ -> File -> Share -> Publish to web -> Link -> เลือก Sheet -> เลือก Comma-separated values (.csv) -> กด Publish -> คัดลอก URL
+        const googleSheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQXvc4M6oBLM_VRAbOXiT6TT-FV-ruGMIs5l38JBWGliXWdVv5qOC6AURSZObERpBUNEQo2Pjjx6OD0/pub?gid=421328790&single=true&output=csv'; // URL ตัวอย่าง
+
+        const yearFilter = document.getElementById('yearFilter');
+        const contractorFilter = document.getElementById('contractorFilter');
+        const trainingResultFilter = document.getElementById('trainingResultFilter');
+        const searchButton = document.getElementById('searchButton');
+        const dataTableBody = document.getElementById('dataTableBody');
+        const messageBox = document.getElementById('messageBox');
+        let allData = [];
+
+        // ฟังก์ชันสำหรับแสดงข้อความสถานะ/ข้อผิดพลาด
+        function showMessage(text, isError = false) {
+            messageBox.textContent = text;
+            messageBox.className = `p-4 rounded-lg mb-6 font-medium text-center ${isError ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'} block`;
+        }
+        
+        // ฟังก์ชันสำหรับซ่อนข้อความสถานะ
+        function hideMessage() {
+            messageBox.classList.add('hidden');
+        }
+        
+        // ฟังก์ชันสำหรับ parsing CSV ที่สามารถจัดการกับค่าที่มีเครื่องหมายคอมม่าใน double quotes ได้
+        function parseCsv(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) {
+                return [];
+            }
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            const data = [];
+        
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i];
+                let values = [];
+                let inQuote = false;
+                let current = '';
+                
+                for (let j = 0; j < line.length; j++) {
+                    const char = line[j];
+                    if (char === '"' && (j === 0 || line[j - 1] === ',')) {
+                        inQuote = !inQuote;
+                    } else if (char === ',' && !inQuote) {
+                        values.push(current.trim().replace(/^"|"$/g, ''));
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim().replace(/^"|"$/g, ''));
+        
+                if (values.length === headers.length) {
+                    const obj = {};
+                    headers.forEach((header, index) => {
+                        obj[header] = values[index];
+                    });
+                    obj['วัน/เดือน/ปี'] = new Date(obj['วัน/เดือน/ปี']);
+                    data.push(obj);
+                } else {
+                    console.error(`Skipping row ${i+1} due to column mismatch. Expected ${headers.length}, got ${values.length}.`);
+                }
+            }
+            return data;
+        }
+
+        // ฟังก์ชันสำหรับดึงข้อมูลจาก Google Sheet
+        async function fetchData() {
+            try {
+                showMessage("กำลังดึงข้อมูล... กรุณารอสักครู่");
+                const response = await fetch(googleSheetUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`ไม่สามารถดึงข้อมูลได้: ${response.statusText}`);
+                }
+                
+                const csvText = await response.text();
+                allData = parseCsv(csvText);
+
+                populateFilters();
+                hideMessage();
+
+            } catch (error) {
+                showMessage(`เกิดข้อผิดพลาด: ${error.message}. โปรดตรวจสอบ URL ของ Google Sheet`, true);
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        // ฟังก์ชันสำหรับเติมข้อมูลใน dropdown filter
+        function populateFilters() {
+            // ดึงข้อมูลปีทั้งหมดจากข้อมูล และกรองค่าที่ไม่ใช่ตัวเลข (NaN) ออก
+            const years = [...new Set(allData.map(item => item['วัน/เดือน/ปี'].getFullYear()))]
+                            .filter(year => !isNaN(year));
+            years.sort((a, b) => b - a); // เรียงจากปีล่าสุด
+            years.forEach(year => {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                yearFilter.appendChild(option);
+            });
+
+            // ดึงข้อมูลผู้รับเหมาทั้งหมดจากข้อมูลและทำความสะอาดข้อมูล
+            const contractors = [...new Set(allData.map(item => (item['ผู้รับเหมา'] || '').trim().replace(/^"|"$/g, '')))]
+                                   .filter(contractor => contractor !== '');
+            contractors.sort();
+            contractors.forEach(contractor => {
+                const option = document.createElement('option');
+                option.value = contractor;
+                option.textContent = contractor;
+                contractorFilter.appendChild(option);
+            });
+            
+            // ดึงข้อมูลผลการฝึกอบรมทั้งหมดจากข้อมูล
+            const trainingResults = [...new Set(allData.map(item => (item['ผลการฝึกอบรม'] || '').trim()))]
+                                        .filter(result => result === 'ผ่าน' || result === 'ไม่ผ่าน'); // กรองให้เหลือแค่ 'ผ่าน' หรือ 'ไม่ผ่าน'
+            trainingResults.sort();
+            trainingResults.forEach(result => {
+                const option = document.createElement('option');
+                option.value = result;
+                option.textContent = result;
+                trainingResultFilter.appendChild(option);
+            });
+        }
+
+        // ฟังก์ชันสำหรับแสดงข้อมูลในตารางตามตัวกรอง
+        function renderTable() {
+            const selectedYear = yearFilter.value;
+            const selectedContractor = contractorFilter.value;
+            const selectedTrainingResult = trainingResultFilter.value; // ดึงค่าจาก filter ผลการฝึกอบรม
+
+            // กรองข้อมูล
+            let filteredData = allData.filter(item => {
+                // ตรวจสอบว่าปีในข้อมูลเป็นตัวเลขก่อนนำมาเปรียบเทียบ
+                const itemYear = item['วัน/เดือน/ปี'].getFullYear();
+                const yearMatch = selectedYear === 'all' || (!isNaN(itemYear) && itemYear.toString() === selectedYear);
+                const contractorMatch = selectedContractor === 'all' || (item['ผู้รับเหมา'] || '').trim() === selectedContractor;
+                const trainingResultMatch = selectedTrainingResult === 'all' || (item['ผลการฝึกอบรม'] || '').trim() === selectedTrainingResult;
+                return yearMatch && contractorMatch && trainingResultMatch;
+            });
+            
+            // เรียงลำดับข้อมูล: เรียงตามผู้รับเหมาก่อน จากนั้นเรียงตามรหัส จบส.
+            filteredData.sort((a, b) => {
+                const contractorA = (a['ผู้รับเหมา'] || '').trim();
+                const contractorB = (b['ผู้รับเหมา'] || '').trim();
+                if (contractorA < contractorB) {
+                    return -1;
+                }
+                if (contractorA > contractorB) {
+                    return 1;
+                }
+                // ถ้าผู้รับเหมาเหมือนกัน ให้เรียงตามรหัส จบส.
+                const staffIdA = (a['รหัส จบส.'] || '').trim();
+                const staffIdB = (b['รหัส จบส.'] || '').trim();
+                if (staffIdA < staffIdB) {
+                    return -1;
+                }
+                if (staffIdA > staffIdB) {
+                    return 1;
+                }
+                return 0;
+            });
+
+            // ล้างข้อมูลเก่าในตาราง
+            dataTableBody.innerHTML = '';
+            
+            // แสดงข้อมูลในตาราง
+            if (filteredData.length === 0) {
+                const row = `
+                    <tr>
+                        <td colspan="7" class="py-4 px-6 text-center text-gray-500 font-medium">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</td>
+                    </tr>
+                `;
+                dataTableBody.innerHTML = row;
+            } else {
+                filteredData.forEach(item => {
+                    const formattedDate = !isNaN(item['วัน/เดือน/ปี']) ? item['วัน/เดือน/ปี'].toLocaleDateString('th-TH') : '';
+                    // ตรวจสอบค่าผลการฝึกอบรมและใช้ค่าว่างหากเป็น undefined หรือ null
+                    // และใช้ .trim() เพื่อตัดช่องว่างที่อาจติดมากับข้อความ
+                    const trainingResult = (item['ผลการฝึกอบรม'] || '').trim();
+                    const contractorName = (item['ผู้รับเหมา'] || '').trim();
+                    const row = `
+                        <tr class="hover:bg-gray-50 transition duration-200">
+                            <td class="py-4 px-6 whitespace-nowrap text-sm text-gray-900">${contractorName}</td>
+                            <td class="py-4 px-6 whitespace-nowrap text-sm text-gray-900">${item['รหัส จบส.']}</td>
+                            <td class="py-4 px-6 whitespace-nowrap text-sm text-gray-900">${item['ชื่อ']}</td>
+                            <td class="py-4 px-6 whitespace-nowrap text-sm text-gray-900">${item['นามสกุล']}</td>
+                            <td class="py-4 px-6 whitespace-nowrap text-sm text-gray-900">${item['โรงงาน']}</td>
+                            <td class="py-4 px-6 whitespace-nowrap text-sm font-bold ${trainingResult === 'ผ่าน' ? 'text-green-600' : trainingResult === 'ไม่ผ่าน' ? 'text-red-600' : 'text-gray-900'}">${trainingResult}</td>
+                            <td class="py-4 px-6 whitespace-nowrap text-sm text-gray-900">${formattedDate}</td>
+                        </tr>
+                    `;
+                    dataTableBody.innerHTML += row;
+                });
+            }
+        }
+
+        // เพิ่ม Event Listener สำหรับปุ่มค้นหาเท่านั้น
+        searchButton.addEventListener('click', renderTable);
+
+        // เริ่มต้นการทำงานด้วยการดึงข้อมูลและเติมตัวกรองเท่านั้น
+        document.addEventListener('DOMContentLoaded', fetchData);
+    </script>
+</body>
+</html>
